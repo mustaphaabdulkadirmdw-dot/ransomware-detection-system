@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>RansomGuard Security</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#edf4ff;font-family:Arial,sans-serif}
+header{padding:22px;background:#17263b;border-bottom:1px solid #34435a}
+header h2{color:#40d9a0;margin:0}
+main{max-width:900px;margin:auto;padding:20px}
+.card{background:#1b2b42;border:1px solid #344760;padding:20px;border-radius:12px;margin:15px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat{font-size:26px;color:#40d9a0;font-weight:bold}
+button,.upload{background:#10a77b;color:white;padding:13px 18px;border:0;border-radius:8px;cursor:pointer;font-weight:bold}
+input{display:none}
+.muted{color:#a7b8cc;font-size:14px}
+.safe{color:#40d9a0}
+.warning{color:#ffc45b}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+nav a{color:#b8cce2;text-decoration:none;padding:8px}
+table{width:100%;text-align:left;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #344760;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h2>🛡 RansomGuard</h2>
+<p class="muted">Ransomware Detection & File Security</p>
+<nav>
+<a href="#dashboard">Dashboard</a>
+<a href="#scanner">File Scanner</a>
+<a href="#history">History</a>
+</nav>
+</header>
+<main>
+<section id="dashboard">
+<h2>Security Dashboard</h2>
+<div class="stats">
+<div class="card">Files scanned<div class="stat" id="total">0</div></div>
+<div class="card">Suspicious files<div class="stat" id="threats">0</div></div>
+</div>
+</section>
+<section class="card" id="scanner">
+<h2>File Scanner</h2>
+<p class="muted">Choose a file to examine its filename indicators and calculate its SHA-256 fingerprint.</p>
+<label class="upload" for="file">Select file to scan</label>
+<input type="file" id="file">
+<div id="result" class="muted">Waiting for file selection...</div>
+</section>
+<section class="card" id="history">
+<h2>Scan History</h2>
+<table>
+<thead><tr><th>File</th><th>Result</th></tr></thead>
+<tbody id="records"><tr><td colspan="2">No scans yet</td></tr></tbody>
+</table>
+</section>
+<section class="card">
+<h3>About RansomGuard</h3>
+<p class="muted">A defensive academic demonstration that checks selected files for suspicious filename patterns. It does not execute files or provide full antivirus protection.</p>
+</section>
+</main>
+<script>
+let historyData=[];
+const file=document.getElementById("file");
+file.addEventListener("change",async()=>{
+const f=file.files[0];
+if(!f)return;
+const name=f.name.toLowerCase();
+let reasons=[];
+if([".locked",".crypt",".encrypted",".enc"].some(x=>name.endsWith(x)))reasons.push("Suspicious extension");
+if(/\.(pdf|jpg|png|docx|txt)\.(exe|scr|js)$/i.test(name))reasons.push("Double extension");
+if(f.size===0)reasons.push("Empty file");
+let hash="Unavailable";
+try{
+const bytes=await f.arrayBuffer();
+const digest=await crypto.subtle.digest("SHA-256",bytes);
+hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+}catch(e){}
+const status=reasons.length?"Suspicious":"No indicators found";
+document.getElementById("result").textContent=
+"Result: "+status+" | Size: "+f.size+" bytes | SHA-256: "+hash+" | Indicators: "+(reasons.join(", ")||"None detected");
+historyData.unshift({name:f.name,status});
+historyData=historyData.slice(0,20);
+document.getElementById("total").textContent=historyData.length;
+document.getElementById("threats").textContent=historyData.filter(x=>x.status==="Suspicious").length;
+const records=document.getElementById("records");
+records.replaceChildren();
+historyData.forEach(x=>{
+const tr=document.createElement("tr");
+[x.name,x.status].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+records.appendChild(tr);
+});
+file.value="";
+});
+</script>
+</body>
+</html>
