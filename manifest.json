@@ -1,0 +1,12 @@
+
+{
+  "name": "RansomGuard Security",
+  "short_name": "RansomGuard",
+  "description": "Ransomware Detection and File Security System",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101827",
+  "theme_color": "#101827"
+}
